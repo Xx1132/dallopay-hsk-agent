@@ -4,6 +4,8 @@
 
 Built for **HSK Chain Horizon Hackathon · Seoul — Track 2: Agent Payments & A2A Settlement (HSP)**.
 
+> **Demo video (2:20, 1080p, English captions):** https://drive.google.com/file/d/1Td2Sah5JttHKXc2CJBUcd8gocoqoPaf7/view?usp=sharing
+
 A seller agent publishes a price. A buyer agent accepts the terms, creates an **HSP payment mandate**, signs it
 with its own wallet, and sends it through the HSP gateway. When the payment reaches `payment-finalized`,
 DalloPay builds a receipt, hashes the canonical JSON, and anchors that hash in a small registry contract on
@@ -65,7 +67,7 @@ Kept deliberately blunt, because a submission that overstates what ran is worth 
 | Real stablecoin moved between the two agents | **Not applicable in this build** | HSP dry-run; the on-chain receipt anchor is real, the payment is not |
 | Token contract address in the panic-free receipt | **Not verified** | dry-run token is `MOCK-USDC` at a mock address; live values must come from `get_chain_config` |
 | Mainnet deployment (chain 177) | **Not done on purpose** | `CHAIN_ID=177 CONFIRM_MAINNET=yes npm run deploy` is wired and refuses without both |
-| Demo video | **Not in this repo** | recorded separately, uploaded unlisted |
+| Demo video | **Recorded, not in this repo** | 2:20, 1920×1080, 29.99fps, English captions burned in, no audio: https://drive.google.com/file/d/1Td2Sah5JttHKXc2CJBUcd8gocoqoPaf7/view?usp=sharing (Google Drive public link; YouTube upload permission is not connected) |
 
 ## Quick start
 
