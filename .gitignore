@@ -1,0 +1,26 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+keys/
+*.key
+*.pem
+wallet.json
+.wallet.json
+
+# Runtime data
+data/
+*.sqlite
+*.db
+receipts-out/
+
+# Build output
+node_modules/
+dist/
+artifacts/
+cache/
+coverage/
+
+# OS / editor
+.DS_Store
+*.log

@@ -1,0 +1,20 @@
+{
+  "url": "https://mcp-qa.hashkeymerchant.com/",
+  "checkedAt": "2026-11-30T17:26:15.988Z",
+  "healthStatus": 403,
+  "connected": false,
+  "tools": [],
+  "missingTools": [
+    "get_chain_config",
+    "create_order",
+    "get_order",
+    "prepare_payment",
+    "estimate_fee",
+    "finalize_payment",
+    "submit_payment",
+    "query_payment"
+  ],
+  "error": "connect failed: Streamable HTTP error: Error POSTing to endpoint: Attention Required! |",
+  "verdict": "blocked",
+  "note": "Single connection attempt, recorded by scripts/hsp-probe.ts. 403 is Cloudflare refusing this host's outbound IP before the HSP MCP handshake."
+}

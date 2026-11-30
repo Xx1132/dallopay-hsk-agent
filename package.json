@@ -1,0 +1,45 @@
+{
+  "name": "dallopay-hsk-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "DalloPay Agent Settlement — HSP payment pipeline with on-chain receipt anchoring on HashKey Chain. Built for HSK Chain Horizon Hackathon · Seoul, Track 2 (Agent Payments & A2A Settlement).",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "tsx src/server.ts",
+    "demo": "tsx src/cli/demo.ts",
+    "pay": "tsx src/cli/pay.ts",
+    "verify": "tsx src/cli/verify.ts",
+    "wallet:new": "tsx scripts/new-wallet.ts",
+    "chain:check": "tsx scripts/chain-check.ts",
+    "deploy": "tsx scripts/deploy.ts",
+    "contract:compile": "hardhat compile",
+    "contract:test": "hardhat test",
+    "test": "node --import tsx --test test/*.test.ts",
+    "screenshots": "tsx scripts/screenshots.ts"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "dotenv": "^16.6.1",
+    "express": "^4.22.3",
+    "qrcode": "^1.5.4",
+    "viem": "^2.44.1"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-ethers": "^3.1.0",
+    "@types/express": "^4.17.25",
+    "@types/node": "^20.19.43",
+    "@types/qrcode": "^1.5.6",
+    "chai": "^4.5.0",
+    "ethers": "^6.16.0",
+    "hardhat": "^2.28.0",
+    "playwright": "^1.65.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>DalloPay Agent Settlement — HashKey Chain</title>
+<style>
+  :root {
+    --bg: #070b18;
+    --bg2: #0d1428;
+    --card: #101a33;
+    --card2: #0b1428;
+    --line: #1e2b4d;
+    --text: #e8eefc;
+    --muted: #8fa0c4;
+    --accent: #4f8cff;
+    --accent2: #37e0a0;
+    --warn: #ffb020;
+    --bad: #ff5d5d;
+    --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: radial-gradient(1200px 600px at 80% -10%, #16274d 0%, transparent 60%),
+                radial-gradient(900px 500px at -10% 110%, #102a3f 0%, transparent 55%),
+                var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header {
+    display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+    padding: 22px 28px; border-bottom: 1px solid var(--line);
+  }
+  .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .2px; }
+  .logo .dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); }
+  .sub { color: var(--muted); font-size: 13px; }
+  .badge {
+    margin-left: auto; display: inline-flex; align-items: center; gap: 8px;
+    padding: 7px 12px; border-radius: 999px; border: 1px solid #2b4a86;
+    background: #0e1c38; color: #bcd2ff; font-size: 12.5px; font-weight: 600;
+  }
+  .badge .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent2); box-shadow: 0 0 10px var(--accent2); }
+  .pill { padding: 5px 10px; border-radius: 999px; font-size: 12px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.dry { border-color: #6a4a12; color: #ffd08a; background: #241a08; }
+  .pill.live { border-color: #14513c; color: #8ef0c6; background: #07231a; }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 22px; padding: 24px 28px 40px; max-width: 1320px; margin: 0 auto; }
+  @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
+  .card { background: linear-gradient(180deg, var(--card) 0%, var(--card2) 100%); border: 1px solid var(--line); border-radius: 16px; padding: 20px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--muted); margin: 0 0 14px; font-weight: 600; }
+  label { display: block; font-size: 12.5px; color: var(--muted); margin: 12px 0 6px; }
+  select, input {
+    width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0a1226; color: var(--text); font-size: 14px; outline: none;
+  }
+  select:focus, input:focus { border-color: var(--accent); }
+  button {
+    width: 100%; margin-top: 16px; padding: 12px 14px; border-radius: 10px; border: 0; cursor: pointer;
+    background: linear-gradient(135deg, #2f6bff, #3fb2ff); color: white; font-weight: 700; font-size: 14px;
+  }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.secondary { background: #16233f; border: 1px solid var(--line); color: var(--text); }
+  button.ghost { background: transparent; border: 1px solid var(--line); color: var(--muted); font-weight: 600; }
+  .linkbox { margin-top: 18px; padding: 14px; border-radius: 12px; background: #08101f; border: 1px dashed #24365f; }
+  .linkbox .row { display: flex; gap: 12px; align-items: center; }
+  .linkbox a { color: #8fbaff; font-size: 12px; word-break: break-all; font-family: var(--mono); }
+  .qr { width: 104px; height: 104px; border-radius: 8px; background: white; padding: 4px; }
+  .timeline { list-style: none; margin: 0; padding: 0; }
+  .timeline li { position: relative; padding: 0 0 18px 30px; }
+  .timeline li:before {
+    content: ""; position: absolute; left: 6px; top: 3px; width: 10px; height: 10px; border-radius: 50%;
+    background: #23324f; border: 2px solid #2c3f66;
+  }
+  .timeline li:after { content: ""; position: absolute; left: 10px; top: 17px; bottom: 0; width: 2px; background: #1b2842; }
+  .timeline li:last-child:after { display: none; }
+  .timeline li.done:before { background: var(--accent2); border-color: #1c8f68; box-shadow: 0 0 10px rgba(55,224,160,.45); }
+  .timeline li.active:before { background: var(--accent); border-color: #2f6bff; box-shadow: 0 0 10px rgba(79,140,255,.6); animation: blink 1.2s infinite; }
+  .timeline li.failed:before { background: var(--bad); border-color: #8e2b2b; }
+  @keyframes blink { 50% { opacity: .35; } }
+  .timeline .t { font-size: 13.5px; font-weight: 600; }
+  .timeline .d { font-size: 11.5px; color: var(--muted); font-family: var(--mono); margin-top: 3px; word-break: break-all; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 12.5px; }
+  .kv .k { color: var(--muted); }
+  .kv .v { font-family: var(--mono); word-break: break-all; }
+  .receipt { border: 1px solid #17513c; background: linear-gradient(180deg, #08251c 0%, #071b15 100%); }
+  .stamp {
+    display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 800; letter-spacing: .1em;
+    color: #8ef0c6; border: 1px solid #1f7a5a; background: #072b20; padding: 6px 10px; border-radius: 8px;
+  }
+  .stamp.bad { color: #ffb3b3; border-color: #7a1f1f; background: #2a0d0d; }
+  .muted { color: var(--muted); }
+  .small { font-size: 12px; }
+  .stack { display: grid; gap: 20px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  @media (max-width: 760px) { .split { grid-template-columns: 1fr; } }
+  footer { padding: 18px 28px 34px; color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); }
+  footer b { color: #c9d6ef; }
+  .notice { margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid #5d4413; background: #221a09; color: #ffd8a1; font-size: 12px; }
+  .empty { color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><span class="dot"></span> DalloPay <span class="sub">Agent Settlement</span></div>
+  <span class="pill" id="hspPill">HSP: checking…</span>
+  <span class="badge" id="badge"><span class="pulse"></span> HashKey Chain Testnet · Demo</span>
+</header>
+
+<main>
+  <section class="stack">
+    <div class="card">
+      <h2>1 · Seller agent quote</h2>
+      <label for="service">Service</label>
+      <select id="service">
+        <option value="settlement-report">settlement-report — 1.00 USD</option>
+        <option value="invoice-audit">invoice-audit — 0.50 USD</option>
+        <option value="payout-reconcile">payout-reconcile — 2.00 USD</option>
+      </select>
+      <label for="amount">Amount (USD)</label>
+      <input id="amount" value="1.00" inputmode="decimal" />
+      <button id="create">Create payment link</button>
+      <div class="linkbox" id="linkbox" hidden>
+        <div class="row">
+          <img class="qr" id="qr" alt="payment QR" />
+          <div>
+            <div class="small muted">Payment link (HSP order)</div>
+            <a id="payLink" href="#" target="_blank" rel="noreferrer">—</a>
+            <div class="small muted" style="margin-top:8px">flow_id <span id="flowId" style="font-family:var(--mono)">—</span></div>
+          </div>
+        </div>
+        <button id="run" style="margin-top:16px">Run settlement (sign → submit → anchor)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Verify a receipt hash</h2>
+      <input id="verifyInput" placeholder="0x… receipt hash" style="font-family:var(--mono);font-size:12px" />
+      <button class="secondary" id="verifyBtn">Look up</button>
+      <div id="verifyResult" class="small" style="margin-top:12px"></div>
+    </div>
+  </section>
+
+  <section class="stack">
+    <div class="split">
+      <div class="card">
+        <h2>2 · A2A settlement timeline</h2>
+        <ul class="timeline" id="timeline">
+          <li class="empty">Create a payment link to start.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h2>3 · Payment</h2>
+        <div class="kv" id="payment">
+          <div class="k">status</div><div class="v" id="pStatus">—</div>
+          <div class="k">amount</div><div class="v" id="pAmount">—</div>
+          <div class="k">payer</div><div class="v" id="pPayer">—</div>
+          <div class="k">pay_to</div><div class="v" id="pPayTo">—</div>
+          <div class="k">tx</div><div class="v" id="pTx">—</div>
+          <div class="k">terms gate</div><div class="v" id="pGate">—</div>
+        </div>
+        <div class="notice" id="hspNotice" hidden></div>
+      </div>
+    </div>
+
+    <div class="card receipt" id="receiptCard" hidden>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <h2 style="margin:0">4 · Receipt</h2>
+        <span class="stamp" id="stamp">● RECEIPT VERIFIED</span>
+      </div>
+      <div class="kv" style="margin-top:16px">
+        <div class="k">receipt_hash</div><div class="v" id="rHash">—</div>
+        <div class="k">amount</div><div class="v" id="rAmount">—</div>
+        <div class="k">flow_id</div><div class="v" id="rFlow">—</div>
+        <div class="k">tx_signature</div><div class="v" id="rTx">—</div>
+        <div class="k">anchor tx</div><div class="v" id="rAnchor">—</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <b>Testnet demo.</b> DalloPay has zero settled payments so far. HSP QA access is IP-allowlisted; when the allowlist is not granted the
+  settlement runs in labelled dry-run mode (<span class="muted">DRY-RUN-</span> tx signatures) while receipts are anchored for real on
+  HashKey Chain testnet.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let currentJob = null;
+const fmt = (v) => (v == null || v === "" ? "—" : String(v));
+const short = (v, n = 10, m = 8) => (v && String(v).length > n + m ? `${String(v).slice(0, n)}…${String(v).slice(-m)}` : fmt(v));
+
+async function loadStatus() {
+  const s = await fetch("/api/status").then((r) => r.json());
+  $("badge").innerHTML = `<span class="pulse"></span> ${s.chain.badge}`;
+  const pill = $("hspPill");
+  pill.textContent = s.hsp.mode === "live" ? "HSP: live" : "HSP: dry-run (no allowlist)";
+  pill.className = `pill ${s.hsp.mode === "live" ? "live" : "dry"}`;
+  if (s.hsp.mode !== "live") {
+    const notice = $("hspNotice");
+    notice.hidden = false;
+    notice.textContent =
+      `HSP QA endpoint returned ${s.hsp.probe?.healthStatus ?? "an error"} — IP allowlist not granted. ` +
+      `Payment steps are simulated with the documented tool shapes; the receipt hash below is anchored on chain for real.`;
+  }
+  $("pAmount").textContent = "—";
+  return s;
+}
+
+function renderTimeline(job) {
+  const ul = $("timeline");
+  ul.innerHTML = job.steps
+    .map((s) => `<li class="${s.status}"><div class="t">${s.label}</div>${s.detail ? `<div class="d">${s.detail}</div>` : ""}</li>`)
+    .join("");
+}
+
+function renderJob(job) {
+  currentJob = job;
+  renderTimeline(job);
+  $("pStatus").textContent = fmt(job.status);
+  $("pAmount").textContent = `${fmt(job.amountUsd)} ${job.quote?.token ?? "USD"}`;
+  $("pPayTo").title = job.payTo || "";
+  $("pPayer").textContent = short(job.signerAddress || job.buyerAddress, 8, 6);
+  $("pPayTo").textContent = short(job.payTo, 8, 6);
+  $("pTx").textContent = fmt(job.payment?.txSignature);
+  $("pGate").textContent = job.quoteLock ? `locked ${job.quoteLock.tokenTotalRaw} raw` : "waiting";
+  $("flowId").textContent = job.order?.flowId ?? "—";
+  if (job.order?.paymentUrl) {
+    $("payLink").textContent = job.order.paymentUrl;
+    $("payLink").href = job.order.paymentUrl;
+    $("qr").src = `/api/qr?data=${encodeURIComponent(job.order.paymentUrl)}`;
+    $("linkbox").hidden = false;
+  }
+  $("run").disabled = ["anchored", "finalized", "failed"].includes(job.status);
+
+  if (job.receipt) {
+    const r = job.receipt.document;
+    $("receiptCard").hidden = false;
+    $("rHash").textContent = job.receipt.hash;
+    $("rAmount").textContent = `${r.amount_display} ${r.token}`;
+    $("rFlow").textContent = r.flow_id;
+    $("rTx").textContent = r.tx_signature;
+    const a = job.anchor;
+    $("rAnchor").textContent = a ? (a.simulated ? `${a.txHash} (simulated)` : a.txHash) : "pending";
+    $("rAnchor").onclick = a && a.explorerUrl ? () => window.open(a.explorerUrl, "_blank") : null;
+    $("stamp").className = "stamp";
+    $("stamp").textContent = "● RECEIPT VERIFIED";
+  }
+}
+
+async function pollJob(id) {
+  const job = await fetch(`/api/settlements/${id}`).then((r) => r.json());
+  renderJob(job);
+  if (!["anchored", "failed", "payment-safe"].includes(job.status)) setTimeout(() => pollJob(id), 900);
+}
+
+$("create").onclick = async () => {
+  $("create").disabled = true;
+  try {
+    const body = { service: $("service").value, amountUsd: $("amount").value };
+    const res = await fetch("/api/settlements", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const job = await res.json();
+    if (!res.ok) throw new Error(job.error || "failed");
+    renderJob(job);
+  } catch (e) {
+    alert(String(e.message || e));
+  } finally {
+    $("create").disabled = false;
+  }
+};
+
+$("run").onclick = async () => {
+  if (!currentJob) return;
+  $("run").disabled = true;
+  await fetch(`/api/settlements/${currentJob.id}/run`, { method: "POST" });
+  pollJob(currentJob.id);
+};
+
+$("verifyBtn").onclick = async () => {
+  const hash = $("verifyInput").value.trim();
+  const box = $("verifyResult");
+  box.textContent = "…";
+  const res = await fetch(`/api/verify?hash=${encodeURIComponent(hash)}`).then((r) => r.json());
+  if (res.error) { box.innerHTML = `<span style="color:var(--bad)">${res.error}</span>`; return; }
+  const ok = res.verified;
+  box.innerHTML = ok
+    ? `<span style="color:var(--accent2)">Anchored.</span> ${res.local?.found ? "Local receipt re-hashed and matched." : "Found on chain."}<br><span class="muted">flow ${res.onchain?.flowId ?? res.local?.receipt?.flow_id ?? "—"}</span>`
+    : `<span style="color:var(--warn)">Not anchored / not found.</span>`;
+};
+
+(async () => {
+  await loadStatus();
+  const params = new URLSearchParams(location.search);
+  const id = params.get("job");
+  if (id) pollJob(id);
+})();
+</script>
+</body>
+</html>
