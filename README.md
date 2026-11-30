@@ -32,7 +32,7 @@ seller agent ──quote(GET /quote)──▶ buyer agent
 | Chain | HashKey Chain Testnet, chain id **133** (`https://testnet.hsk.xyz`) |
 | `ReceiptRegistry` | [`0x0b2e6C64C628F5EBaa30fa6255699075CB54be5B`](https://testnet-explorer.hskchain.net/address/0x0b2e6C64C628F5EBaa30fa6255699075CB54be5B) |
 | Deploy tx | [`0x5be95e0c171e6b50784ff80883eddb2e3e0595e1bfb27d1e8dca2dac56537558`](https://testnet-explorer.hskchain.net/tx/0x5be95e0c171e6b50784ff80883eddb2e3e0595e1bfb27d1e8dca2dac56537558) |
-| Anchored receipts | `totalAnchored() = 10` (every run of `npm run demo` / `npm run screenshots` during the build) |
+| Anchored receipts | `totalAnchored() = 12` as of 2026-12-01 (every `npm run demo` / `npm run screenshots` run during the build adds one) |
 | Sample settlement (CLI run) | flow `dryrun-flow-35a2bf6ad328cfe0` · receipt `0x7ce8f8074cda52e1a593197b3d9cf1d47d6fbaca037f9437a9a51db5b5e1bd6b` · anchor tx [`0xae3d6742…c180fd`](https://testnet-explorer.hskchain.net/tx/0xae3d67429e1421842e7ebb3f0f5551613d3e60e0776cc6d50dee58e4edc180fd) |
 | Sample settlement (UI run) | flow `dryrun-flow-6937d3a5207cf6f8` · receipt `0x6486d926a282940f1cf8ef86b0f53214935fd7c4919fe7ecaa7316e7fb769780` · anchor tx [`0x609f3452…146f44`](https://testnet-explorer.hskchain.net/tx/0x609f3452b1e70199b94942de76bf7bd844fc28c84638b719a6754cf67c146f44) |
 | HSP QA endpoint | `https://mcp-qa.hashkeymerchant.com/` → **403 (Cloudflare)** at `2026-11-30T17:26:15Z`: this build machine's outbound IP is not on the HSP allowlist yet ([`docs/hsp-probe.json`](docs/hsp-probe.json)) |
