@@ -124,7 +124,12 @@ export function createApp(ctx: AppContext): Express {
         ? explorerAddress(ctx.cfg, ctx.cfg.registryAddress)
         : null,
       anchorMode: ctx.anchor.mode,
-      badge: ctx.cfg.chainId === 133 ? "HashKey Chain Testnet · Demo" : `HashKey Chain ${ctx.cfg.chainId}`,
+      badge:
+        ctx.cfg.chainId === 133
+          ? "HashKey Chain Testnet · Demo"
+          : ctx.cfg.chainId === 177
+            ? "HashKey Chain Mainnet"
+            : `Chain ${ctx.cfg.chainId}`,
     },
     wallet: { payer: ctx.signer.address, ephemeral: ctx.ephemeralWallet },
     seller: {

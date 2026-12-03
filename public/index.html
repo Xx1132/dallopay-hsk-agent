@@ -104,7 +104,7 @@
 <header>
   <div class="logo"><span class="dot"></span> DalloPay <span class="sub">Agent Settlement</span></div>
   <span class="pill" id="hspPill">HSP: checking…</span>
-  <span class="badge" id="badge"><span class="pulse"></span> HashKey Chain Testnet · Demo</span>
+  <span class="badge" id="badge"><span class="pulse"></span> HashKey Chain · checking…</span>
 </header>
 
 <main>
@@ -179,10 +179,8 @@
   </section>
 </main>
 
-<footer>
-  <b>Testnet demo.</b> DalloPay has zero settled payments so far. HSP QA access is IP-allowlisted; when the allowlist is not granted the
-  settlement runs in labelled dry-run mode (<span class="muted">DRY-RUN-</span> tx signatures) while receipts are anchored for real on
-  HashKey Chain testnet.
+<footer id="footer">
+  Reading the chain and the HSP mode from this service… DalloPay has zero settled payments so far.
 </footer>
 
 <script>
@@ -191,19 +189,38 @@ let currentJob = null;
 const fmt = (v) => (v == null || v === "" ? "—" : String(v));
 const short = (v, n = 10, m = 8) => (v && String(v).length > n + m ? `${String(v).slice(0, n)}…${String(v).slice(-m)}` : fmt(v));
 
+// The chain and the HSP mode are two separate facts: each label below is read from /api/status, never assumed.
+const chainName = (id) =>
+  id === 133 ? "HashKey Chain Testnet (133)" : id === 177 ? "HashKey Chain Mainnet (177)" : `chain ${id}`;
+
 async function loadStatus() {
   const s = await fetch("/api/status").then((r) => r.json());
-  $("badge").innerHTML = `<span class="pulse"></span> ${s.chain.badge}`;
+  const chain = chainName(s.chain.chainId);
+  const live = s.hsp.mode === "live";
+  const badge = $("badge");
+  badge.innerHTML = '<span class="pulse"></span> ';
+  badge.append(String(s.chain.badge));
   const pill = $("hspPill");
-  pill.textContent = s.hsp.mode === "live" ? "HSP: live" : "HSP: dry-run (no allowlist)";
-  pill.className = `pill ${s.hsp.mode === "live" ? "live" : "dry"}`;
-  if (s.hsp.mode !== "live") {
+  pill.textContent = live ? "HSP: live" : "HSP: dry-run";
+  pill.title = s.hsp.reason ?? "";
+  pill.className = `pill ${live ? "live" : "dry"}`;
+  const anchoring =
+    s.chain.anchorMode === "onchain"
+      ? `Receipt hashes are written to the ReceiptRegistry on ${chain}.`
+      : "No registry or signing wallet is configured, so anchoring is simulated in memory and nothing is written on chain.";
+  const payments = live
+    ? `HSP: live, payments go through ${s.hsp.endpoint}.`
+    : `HSP: dry-run (${s.hsp.reason ?? "no reason reported"}). Payment steps are simulated with the documented tool shapes ` +
+      "(DRY-RUN- tx signatures) and no stablecoin moves.";
+  if (!live) {
     const notice = $("hspNotice");
     notice.hidden = false;
-    notice.textContent =
-      `HSP QA endpoint returned ${s.hsp.probe?.healthStatus ?? "an error"} — IP allowlist not granted. ` +
-      `Payment steps are simulated with the documented tool shapes; the receipt hash below is anchored on chain for real.`;
+    notice.textContent = `${payments} ${anchoring}`;
   }
+  $("footer").textContent =
+    `${chain}. ${payments} ${anchoring} ` +
+    "An anchored hash shows that a receipt document was recorded, not that a payment happened. " +
+    "DalloPay has zero settled payments so far.";
   $("pAmount").textContent = "—";
   return s;
 }

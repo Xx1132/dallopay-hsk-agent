@@ -62,6 +62,8 @@ const hash = await wallet.deployContract({
   account,
   chain: null,
 });
+// Printed before waiting: if the wait times out, look this hash and the wallet nonce up instead of sending again.
+console.log(`tx hash:  ${hash}`);
 const receipt = await publicClient.waitForTransactionReceipt({ hash, timeout: 180_000 });
 if (receipt.status !== "success") {
   console.error(`deployment reverted: ${hash}`);

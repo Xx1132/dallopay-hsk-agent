@@ -10,6 +10,7 @@ wallet.json
 
 # Runtime data
 data/
+data-*/
 *.sqlite
 *.db
 receipts-out/
