@@ -42,12 +42,17 @@ payer's own wallet or exchange ──signs & sends──▶ network ──▶ Da
 | Read-only integrations (MCP) | Eight read-only tools: `get_dallopay_help`, `get_merchant_info`, `get_payment_methods`, `get_payment_status`, `get_supported_assets`, `get_supported_networks`, `get_transaction_history`, `get_wallet_balances`. They cannot create or send payments. No public directory listing yet. | Live |
 | Merchant API | `POST /v1/payment-intents` and `GET /v1/payment-intents/{id}`. Today it runs in the test environment only, with a Base Sepolia test asset, and no real funds move. Live merchant escrow checkouts are disabled. | Testnet |
 
-Payment links use no contract of DalloPay's own: they move the issuers' own tokens (Circle USDC, Tether USDT)
-between the users' wallets, and the token addresses DalloPay accepts were compared with the issuers' published
-lists. DalloPay's one contract on mainnet is the marketplace checkout escrow on Base,
-[`0x9F99EEd84696169781FccB019572034c5AAF601b`](https://basescan.org/address/0x9F99EEd84696169781FccB019572034c5AAF601b),
-live since 2026-12-04. It holds a buyer's USDC until the buyer confirms receipt. It has not been externally audited.
-The payment-link escrow contract is not deployed.
+An ordinary payment link uses no contract of DalloPay's own: it moves the issuers' own tokens (Circle USDC, Tether
+USDT) between the users' wallets, and the token addresses DalloPay accepts were compared with the issuers' published
+lists. DalloPay has two contracts on mainnet, both escrows on Base, both live since 2026-12-04:
+
+| Contract | What it does | Status |
+| --- | --- | --- |
+| Marketplace checkout escrow, [`0x9F99EEd84696169781FccB019572034c5AAF601b`](https://basescan.org/address/0x9F99EEd84696169781FccB019572034c5AAF601b) | Holds a buyer's USDC until the buyer confirms receipt. | Live |
+| Payment-link escrow, [`0x94eC218d181148471C6b91d33F9f0Bc969A36E94`](https://basescan.org/address/0x94eC218d181148471C6b91d33F9f0Bc969A36E94) | Holds the USDC paid through an escrow payment link until it is released to the seller or refunded. | Live |
+
+Neither escrow has been externally audited, and neither has its source verified on BaseScan yet. As of 2026-12-04,
+no real payment had gone through either one.
 
 ## 3. Agent settlement and receipt verification (this repository)
 
