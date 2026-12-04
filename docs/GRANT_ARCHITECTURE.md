@@ -42,9 +42,12 @@ payer's own wallet or exchange ──signs & sends──▶ network ──▶ Da
 | Read-only integrations (MCP) | Eight read-only tools: `get_dallopay_help`, `get_merchant_info`, `get_payment_methods`, `get_payment_status`, `get_supported_assets`, `get_supported_networks`, `get_transaction_history`, `get_wallet_balances`. They cannot create or send payments. No public directory listing yet. | Live |
 | Merchant API | `POST /v1/payment-intents` and `GET /v1/payment-intents/{id}`. Today it runs in the test environment only, with a Base Sepolia test asset, and no real funds move. Live merchant escrow checkouts are disabled. | Testnet |
 
-DalloPay has no payment contract of its own on mainnet. Payments move the issuers' own tokens (Circle USDC,
-Tether USDT) between the users' wallets. The token addresses DalloPay accepts were compared with the issuers'
-published lists.
+Payment links use no contract of DalloPay's own: they move the issuers' own tokens (Circle USDC, Tether USDT)
+between the users' wallets, and the token addresses DalloPay accepts were compared with the issuers' published
+lists. DalloPay's one contract on mainnet is the marketplace checkout escrow on Base,
+[`0x9F99EEd84696169781FccB019572034c5AAF601b`](https://basescan.org/address/0x9F99EEd84696169781FccB019572034c5AAF601b),
+live since 2026-12-04. It holds a buyer's USDC until the buyer confirms receipt. It has not been externally audited.
+The payment-link escrow contract is not deployed.
 
 ## 3. Agent settlement and receipt verification (this repository)
 
