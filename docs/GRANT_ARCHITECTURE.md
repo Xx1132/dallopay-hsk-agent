@@ -1,0 +1,103 @@
+# DalloPay — Architecture for Grant Reviewers
+
+DalloPay ([dallopay.com](https://dallopay.com)) is a non-custodial, wallet-based app for sending stablecoins and
+getting paid with a payment link. This repository (`dallopay-hsk-agent`) is the public part of the code base:
+an agent-to-agent settlement pipeline whose receipts are anchored on HashKey Chain. The DalloPay web app itself
+runs on Cloudflare Workers, and its source is not public yet.
+
+Every statement below carries a status. **Live** means that production runs it today. **Testnet** means that it
+ran on a test network only. **Plan** means that it is not built yet. Test and sandbox results are not claims
+of real-money operation.
+
+## 1. Problem statement
+
+Small sellers, freelancers and AI agents can be paid in stablecoins today. What they lack is a simple way to
+ask for an exact amount on an exact network, to know when that payment has really arrived, and to keep a
+receipt that the other side cannot quietly edit later. Most tools solve this by holding the money, which
+brings custody risk, or by trusting one party's database.
+
+DalloPay keeps the funds in the users' own wallets. A request names the recipient, the amount, the network and
+the token. The server reads the chain to confirm the payment. The receipt can be checked against a hash
+written on chain.
+
+## 2. Non-custodial architecture (DalloPay web app) — Live
+
+```
+sign-in ──▶ wallet (Coinbase Developer Platform embedded wallet;      ──▶ payment link /pay/<id>
+            ERC-4337 smart account on Base; Turnkey for TRON)               (recipient, amount, network, token)
+                                                                                     │
+payer's own wallet or exchange ──signs & sends──▶ network ──▶ DalloPay server reads the transaction on chain
+                                                                (address, token, amount, finality)
+                                                                                     │
+                                                                              receipt for both sides
+```
+
+| Part | What it does | Status |
+| --- | --- | --- |
+| Keys | DalloPay's servers do not hold your wallet's private keys. A transaction is signed in your browser only after you review and approve it, so the server cannot sign on your behalf to move funds. Wallet keys are created and held by the wallet infrastructure providers (Coinbase Developer Platform; Turnkey for TRON). | Live |
+| Sign-in dependency | DalloPay issues the wallet sign-in token (valid for 2 minutes), so the security of the DalloPay account and of the server key that issues those tokens affects access to the wallet. A verified way to recover a wallet without DalloPay is still missing. | Live (stated as a limit) |
+| Payment links | 12 asset/network pairs, among them USDC on Base, Ethereum and Solana, and USDT on Ethereum, Solana and Tron. The server confirms the deposit by reading the network itself. USDT on Base is not supported. | Live |
+| Network fees | The payer pays the network fee in the network's coin. One exception: USDT on Ethereum can pay its own network fee in USDT through an ERC-4337 paymaster. The fee is still paid, in USDT. | Live |
+| Cross-chain swaps | Quotes from THORChain, Chainflip, 0x, NEAR Intents and Relay. Execution is open only for the pairs the production settings list. | Live (subset) |
+| Read-only integrations (MCP) | Eight read-only tools: `get_dallopay_help`, `get_merchant_info`, `get_payment_methods`, `get_payment_status`, `get_supported_assets`, `get_supported_networks`, `get_transaction_history`, `get_wallet_balances`. They cannot create or send payments. No public directory listing yet. | Live |
+| Merchant API | `POST /v1/payment-intents` and `GET /v1/payment-intents/{id}`. Today it runs in the test environment only, with a Base Sepolia test asset, and no real funds move. Live merchant escrow checkouts are disabled. | Testnet |
+
+DalloPay has no payment contract of its own on mainnet. Payments move the issuers' own tokens (Circle USDC,
+Tether USDT) between the users' wallets. The token addresses DalloPay accepts were compared with the issuers'
+published lists.
+
+## 3. Agent settlement and receipt verification (this repository)
+
+Two agents settle a paid job through the HashKey Settlement Protocol (HSP). The settlement leaves a receipt
+hash on HashKey Chain.
+
+```
+seller agent ──quote──▶ buyer agent
+                         ① create_order (HSP)
+                         ② prepare_payment      → EIP-712 typed data, quote locked
+                         ③ sign                 → approval gate #1 (pay_to, payer, raw amount)
+                         ④ finalize_payment
+                         ⑤ submit_payment       → approval gate #2 (same three values)
+                         ⑥ query_payment        → payment-finalized
+                         ⑦ receipt JSON → keccak256(canonical JSON) → ReceiptRegistry.anchorReceipt()
+```
+
+### Receipt verification flow
+
+1. The receipt is a JSON document: flow id, chain id, payer, pay_to, raw amount, timestamps.
+2. It is serialised as canonical JSON (sorted keys, no whitespace). Its `keccak256` hash is the receipt hash.
+3. `ReceiptRegistry.anchorReceipt(receiptHash, payTo, payer, amountRaw, flowId)` stores the hash once. Re-anchoring
+   the same hash reverts with `DuplicateReceipt`. State is append-only, and there is no admin who could change a
+   record.
+4. Anyone holding the JSON can re-hash it and call `verifyReceipt(hash, payTo, payer, amountRaw)` or
+   `getReceipt(hash)`. A match proves the document was not edited after anchoring. It does not, on its own, prove
+   that a payment happened. That proof comes from the payment's own transaction.
+
+```bash
+npm run verify -- --receipt=docs/demo-receipt.json   # → RECEIPT VERIFIED
+```
+
+| Item | Status |
+| --- | --- |
+| `ReceiptRegistry` on HashKey Chain testnet (133): [`0x0b2e6C64C628F5EBaa30fa6255699075CB54be5B`](https://testnet-explorer.hskchain.net/address/0x0b2e6C64C628F5EBaa30fa6255699075CB54be5B) | Testnet |
+| Real anchor transactions on testnet, re-verified by the CLI | Testnet |
+| EIP-712 mandate signing with two approval gates, mismatch checks before signing | Testnet (HSP dry-run) |
+| Live HSP payment through the QA endpoint | Blocked: the HSP IP allowlist has not been granted |
+| `ReceiptRegistry` on HashKey Chain mainnet (177) | Prepared, not deployed: waiting for gas |
+
+## 4. Milestone roadmap
+
+All three milestones are **plans**. None is a commitment of dates or of third-party approval.
+
+| Milestone | Scope | Done when |
+| --- | --- | --- |
+| **M1 — Mainnet receipts** | Deploy `ReceiptRegistry` on HashKey Chain mainnet and verify its source on the explorer. Run live HSP settlements once the allowlist is granted. | A mainnet anchor transaction for a real settlement, re-verified from its JSON. |
+| **M2 — Receipts for DalloPay payment links** | When DalloPay confirms a payment link's deposit, build the same canonical receipt and anchor its hash. Publish a small open-source verifier. | A payer and a seller can each re-check a DalloPay receipt without trusting DalloPay's database. |
+| **M3 — Agent payments with human approval** | Extend the read-only MCP tools to scoped actions (for example, creating a payment request) that always end in the user's own approval. Evaluate Circle's cross-chain USDC transfer (CCTP) and Arc for settlement between networks. | An agent can prepare a payment that a person approves in their own wallet. No server-held keys are added. |
+
+## 5. Links
+
+- Live app: <https://dallopay.com> (demo without sign-up: <https://dallopay.com/demo>)
+- Trust Center: <https://dallopay.com/trust>
+- This repository: <https://github.com/Xx1132/dallopay-hsk-agent>
+- Demo video of this repository (2:20): see the top of [`README.md`](../README.md)
