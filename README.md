@@ -9,7 +9,8 @@ Built for **HSK Chain Horizon Hackathon · Seoul — Track 2: Agent Payments & A
 A seller agent publishes a price. A buyer agent accepts the terms, creates an **HSP payment mandate**, signs it
 with its own wallet, and sends it through the HSP gateway. When the payment reaches `payment-finalized`,
 DalloPay builds a receipt, hashes the canonical JSON, and anchors that hash in a small registry contract on
-HashKey Chain testnet.
+HashKey Chain. The demo runs anchor on testnet (chain 133); the same contract is deployed and source-verified on
+mainnet (chain 177).
 
 The receipt is the product. Re-hash the JSON you were given, compare it with the value on chain, and you know
 the settlement was not edited afterwards — without trusting either party's database.
@@ -26,6 +27,17 @@ seller agent ──quote(GET /quote)──▶ buyer agent
       ▼                                │
  payment lands                      ⑦ receipt JSON → keccak256(canonical JSON) → ReceiptRegistry.anchorReceipt()
 ```
+
+## HashKey Chain Mainnet (Chain 177)
+
+| What | Value |
+| --- | --- |
+| Network | HashKey Chain Mainnet, chain id **177** (`https://mainnet.hsk.xyz`) |
+| Contract (`ReceiptRegistry`) | [`0xB3Fe02203Be4606f8EfC10605D7D4704D3372f27`](https://explorer.hsk.xyz/address/0xB3Fe02203Be4606f8EfC10605D7D4704D3372f27) |
+| Deploy tx | [`0x6862ba2f1503fe9eb2e63950d1ea997e53cfca3ef1f86a6bb629445e610ab17a`](https://explorer.hsk.xyz/tx/0x6862ba2f1503fe9eb2e63950d1ea997e53cfca3ef1f86a6bb629445e610ab17a) · block 31014054 · 2026-12-04 |
+| Verification | Source verified on the HashKey Chain explorer (Blockscout) and on [Sourcify](https://repo.sourcify.dev/177/0xB3Fe02203Be4606f8EfC10605D7D4704D3372f27) as an **exact match** (creation and runtime bytecode). The on-chain runtime bytecode equals `artifacts/contracts/ReceiptRegistry.sol/ReceiptRegistry.json` byte for byte. |
+| Anchor Tx | [`0xf9417c364edd5fcaa10ee88070e6dc77bd37881ec7d8db0a4013a125e4652b8f`](https://explorer.hsk.xyz/tx/0xf9417c364edd5fcaa10ee88070e6dc77bd37881ec7d8db0a4013a125e4652b8f) · block 31014231 · receipt `0x8e34892acb074df0aa78bd43041cb866089e547439b4f3d1a32ecd48e4868e13` · flow `mainnet-smoke-20261204091310-00a6c57e` |
+| What the anchor is | One **synthetic smoke test** (`npm run anchor:smoke`): amount 0, no payment behind it, and the receipt JSON says so. It proves the mainnet registry accepts, stores and verifies a receipt (`isAnchored`, `getReceipt`, `verifyReceipt` all checked; `totalAnchored() = 1`). No real settlement has been anchored on mainnet yet: that waits for live HSP. |
 
 ## Live on HashKey Chain testnet
 
@@ -66,7 +78,8 @@ Kept deliberately blunt, because a submission that overstates what ran is worth 
 | HSP **live** payment through the QA endpoint | **NOT verified** — blocked | 403 at the MCP handshake: IP allowlist not granted; no live `flow_id` or `payment-finalized` from HSP exists for this build |
 | Real stablecoin moved between the two agents | **Not applicable in this build** | HSP dry-run; the on-chain receipt anchor is real, the payment is not |
 | Token contract address in the panic-free receipt | **Not verified** | dry-run token is `MOCK-USDC` at a mock address; live values must come from `get_chain_config` |
-| Mainnet deployment (chain 177) | **Not done on purpose** | `CHAIN_ID=177 CONFIRM_MAINNET=yes npm run deploy` is wired and refuses without both |
+| Mainnet deployment (chain 177) | **Verified** | deploy tx and address in the mainnet table above; source verified on the explorer and Sourcify (exact match) |
+| Mainnet anchor | **Verified (synthetic smoke test)** | one anchor with amount 0 and no payment behind it; `npm run anchor:smoke` printed `SMOKE ANCHOR VERIFIED`. No real settlement is anchored on mainnet yet |
 | Demo video | **Recorded, not in this repo** | 2:20, 1920×1080, 29.99fps, English captions burned in, no audio: https://drive.google.com/file/d/1Td2Sah5JttHKXc2CJBUcd8gocoqoPaf7/view?usp=sharing (Google Drive public link; YouTube upload permission is not connected) |
 
 ## Quick start
@@ -197,7 +210,7 @@ event ReceiptAnchored(bytes32 indexed receiptHash, address indexed payTo, addres
 ## Architecture
 
 ```
-contracts/ReceiptRegistry.sol     receipt-hash registry (testnet deployed, mainnet switch ready)
+contracts/ReceiptRegistry.sol     receipt-hash registry (deployed on testnet 133 and mainnet 177)
 src/hsp/client.ts                 HSP MCP streamable-HTTP client, tools/list check, single-attempt probe
 src/hsp/flow.ts                   the state machine + terms checks + approval gates + polling
 src/hsp/mock.ts                   dry-run gateway with the documented tool shapes
@@ -240,7 +253,8 @@ receipt, and a second settlement that must not anchor the same hash twice.
   the moment `HSP_MODE=live` can reach the gateway, the same state machine runs unchanged.
 * Fiat on/off-ramp for the seller, multi-asset settlement, and a public receipt page (the verification logic is
   already exposed as `GET /api/verify?hash=…` and `npm run verify`).
-* Mainnet deployment is one environment switch away, and intentionally not done before the demo day.
+* Real settlements on mainnet. The registry is deployed and verified on chain 177 and holds one synthetic smoke
+  anchor (amount 0); anchoring real settlements there waits for live HSP.
 
 ## Facts, stated plainly
 

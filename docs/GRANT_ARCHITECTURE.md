@@ -83,15 +83,17 @@ npm run verify -- --receipt=docs/demo-receipt.json   # → RECEIPT VERIFIED
 | Real anchor transactions on testnet, re-verified by the CLI | Testnet |
 | EIP-712 mandate signing with two approval gates, mismatch checks before signing | Testnet (HSP dry-run) |
 | Live HSP payment through the QA endpoint | Blocked: the HSP IP allowlist has not been granted |
-| `ReceiptRegistry` on HashKey Chain mainnet (177) | Prepared, not deployed: waiting for gas |
+| `ReceiptRegistry` on HashKey Chain mainnet (177): [`0xB3Fe02203Be4606f8EfC10605D7D4704D3372f27`](https://explorer.hsk.xyz/address/0xB3Fe02203Be4606f8EfC10605D7D4704D3372f27), source verified (explorer and Sourcify, exact match) | Live (mainnet) |
+| Mainnet anchor: one synthetic smoke test, amount 0 and no payment behind it ([tx](https://explorer.hsk.xyz/tx/0xf9417c364edd5fcaa10ee88070e6dc77bd37881ec7d8db0a4013a125e4652b8f)) | Live (mainnet, smoke test only: no real settlement yet) |
 
 ## 4. Milestone roadmap
 
-All three milestones are **plans**. None is a commitment of dates or of third-party approval.
+All three milestones are **plans**. None is a commitment of dates or of third-party approval. The first step of
+M1 is done: `ReceiptRegistry` was deployed on HashKey Chain mainnet and source-verified on 2026-12-04.
 
 | Milestone | Scope | Done when |
 | --- | --- | --- |
-| **M1 — Mainnet receipts** | Deploy `ReceiptRegistry` on HashKey Chain mainnet and verify its source on the explorer. Run live HSP settlements once the allowlist is granted. | A mainnet anchor transaction for a real settlement, re-verified from its JSON. |
+| **M1 — Mainnet receipts** | Run live HSP settlements once the allowlist is granted, and anchor their receipts on the mainnet registry (deployed and verified). | A mainnet anchor transaction for a real settlement, re-verified from its JSON. |
 | **M2 — Receipts for DalloPay payment links** | When DalloPay confirms a payment link's deposit, build the same canonical receipt and anchor its hash. Publish a small open-source verifier. | A payer and a seller can each re-check a DalloPay receipt without trusting DalloPay's database. |
 | **M3 — Agent payments with human approval** | Extend the read-only MCP tools to scoped actions (for example, creating a payment request) that always end in the user's own approval. Evaluate Circle's cross-chain USDC transfer (CCTP) and Arc for settlement between networks. | An agent can prepare a payment that a person approves in their own wallet. No server-held keys are added. |
 
